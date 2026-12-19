@@ -563,7 +563,7 @@ def main() -> None:
     p_c.add_argument("--tile", required=True)
     p_c.add_argument("--raw", required=True)
     p_c.add_argument("--max-shift", type=int, default=3, help="Max integer alignment shift px (default 3 per V6.2)")
-    p_c.add_argument("--extract", choices=["box", "median"], default="box", help="Extraction filter: box (default) or phase-locked 3x3 median (recommended for JPEG outputs)")
+    p_c.add_argument("--extract", choices=["box", "median"], default="median", help="Extraction filter: phase-locked 3x3 median (default, safe for JPEG & PNG) or box")
 
     p_r = sub.add_parser("restitch", help="Run V5.1/V5.2 interior-constrained DP seam restitch")
     p_r.add_argument("--work", required=True)
@@ -590,7 +590,7 @@ def main() -> None:
     p_ba.add_argument("--raw", required=True)
     p_ba.add_argument("--out", required=True)
     p_ba.add_argument("--dp-pad", type=int, default=8)
-    p_ba.add_argument("--extract", choices=["box", "median"], default="box", help="Extraction filter: box (default) or phase-locked 3x3 median")
+    p_ba.add_argument("--extract", choices=["box", "median"], default="median", help="Extraction filter: phase-locked 3x3 median (default, safe for JPEG & PNG) or box")
 
     p_lm = sub.add_parser("lock-master", help="Record SHA-256 and optionally chmod 444 read-only master")
     p_lm.add_argument("--master", required=True)

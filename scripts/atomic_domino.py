@@ -12,12 +12,18 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 try:
     import fcntl
 except ImportError:  # Windows fallback
     fcntl = None  # type: ignore[assignment]
+
+try:
+    import msvcrt
+except ImportError:  # POSIX fallback
+    msvcrt = None  # type: ignore[assignment]
 
 
 def _resolve_lock_dir(argv: list[str]) -> Path:
@@ -41,16 +47,39 @@ def main() -> int:
     lock_path = lock_dir / ".domino.lock"
 
     cmd = [sys.executable, str(tool), *sys.argv[1:]]
-    if fcntl is None:
-        return subprocess.run(cmd).returncode
+    if fcntl is not None:
+        with open(lock_path, "w") as lf:
+            fcntl.flock(lf, fcntl.LOCK_EX)
+            try:
+                res = subprocess.run(cmd)
+            finally:
+                fcntl.flock(lf, fcntl.LOCK_UN)
+        return res.returncode
 
-    with open(lock_path, "w") as lf:
-        fcntl.flock(lf, fcntl.LOCK_EX)
-        try:
-            res = subprocess.run(cmd)
-        finally:
-            fcntl.flock(lf, fcntl.LOCK_UN)
-    return res.returncode
+    if msvcrt is not None:
+        deadline = time.monotonic() + 300.0
+        with open(lock_path, "a+b") as lf:
+            lf.seek(0, os.SEEK_END)
+            if lf.tell() == 0:
+                lf.write(b"\0")
+                lf.flush()
+            while True:
+                lf.seek(0)
+                try:
+                    msvcrt.locking(lf.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError(f"[atomic_domino] Timed out waiting for lock {lock_path}")
+                    time.sleep(0.05)
+            try:
+                res = subprocess.run(cmd)
+            finally:
+                lf.seek(0)
+                msvcrt.locking(lf.fileno(), msvcrt.LK_UNLCK, 1)
+        return res.returncode
+
+    return subprocess.run(cmd).returncode
 
 
 if __name__ == "__main__":
