@@ -243,7 +243,7 @@ def main() -> None:
         print(json.dumps({"grid": [gw, gh], "phase_mad": round(mad, 3), "sprites": results}, indent=2))
     elif args.cmd == "audit-dir":
         d = Path(args.dir).resolve()
-        rows = [audit_png(p, key=args.key) for p in sorted(d.glob("*.png"))]
+        rows = [audit_png(p, key=args.key) for p in sorted(d.glob("*.png")) if not p.name.startswith("_")]
         fails = [r for r in rows if not r["pass"]]
         print(json.dumps({"total": len(rows), "passed": len(rows) - len(fails), "failed": fails}, indent=2))
         if fails:

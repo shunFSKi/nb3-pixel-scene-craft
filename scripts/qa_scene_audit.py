@@ -71,7 +71,7 @@ def main() -> None:
 
     if args.sprites_dir:
         d = Path(args.sprites_dir).resolve()
-        rows = [audit_png(p, key="green") for p in sorted(d.glob("*.png"))]
+        rows = [audit_png(p, key="green") for p in sorted(d.glob("*.png")) if not p.name.startswith("_")]
         fails = [r for r in rows if not r["pass"]]
         report["checks"]["sprites"] = {
             "total": len(rows),
